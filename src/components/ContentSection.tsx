@@ -52,7 +52,7 @@ const ContentSection = ({ standalone = false, children }: ContentSectionProps) =
       <div className="home-content-shell" style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', gap: '2rem', alignItems: 'flex-start' }}>
         <Sidebar />
         <motion.div
-          className={children ? 'home-main-col' : 'home-main-col is-home-main'}
+          className="home-main-col"
           ref={mainColRef}
           style={{ flex: 1, minWidth: 0, ...mainColMotionStyle }}
         >
