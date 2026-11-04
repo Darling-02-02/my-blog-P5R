@@ -216,8 +216,12 @@ const Article = () => {
         >
           <div style={{
             display: 'inline-block',
-            /* 深红压黑布发闷，黑底上换品牌亮红（跟 logo 同一个红） */
-            background: 'var(--accent)',
+            /* 这块牌子压在同一块黑布上，所以跟标题一样硬编码浅色，不跟主题走。
+               原来铺 --accent：夜间主题里 --accent 是纯白，白底 + 白字 = 栏目名整个消失
+               （「基因组组装」那行就是这么没的）。改成一枚玻璃牌：白发玻璃 + 细白边，
+               黑白布都站得住，也不用再依赖会翻面的令牌。 */
+            background: 'rgba(255, 255, 255, 0.16)',
+            border: '1px solid rgba(255, 255, 255, 0.3)',
             color: '#fff',
             padding: '0.4rem 1rem',
             marginBottom: '1rem',
@@ -225,7 +229,7 @@ const Article = () => {
             fontWeight: '600',
             borderRadius: 'var(--radius-card)',
           }}>
-            {article.category}
+            🏷️ {article.category}
           </div>
           
           <h1 style={{
