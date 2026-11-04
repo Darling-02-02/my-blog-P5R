@@ -271,6 +271,17 @@ body {
   opacity: 0.04;
 }
 
+/* 夜间模式首页内容区：首屏那张插画只压了 0.2 的黑纱（要让首屏露脸），主栏里的白字站得住，
+   但 --text-muted 的说明行（「一切都是为了正义」「其他小伙伴的博客」）压在中等亮度的插画上只有
+   1.7:1，等于看不见；栏目 chips 的白字压在 12% 白的底上也只有 3.8:1。内页有 0.66 的黑纱兜底，
+   首页没有，所以这里给主栏自己补一张和内页同款的深色底——实质上就是把「内页那张底」搬到主栏。
+   只认首页：/myself 也复用 ContentSection，但它自己有纱，再叠一层会糊成黑块。 */
+:root[data-theme="dark"] .home-main-col.is-home-main {
+  background: rgba(14, 12, 14, 0.62);
+  border-radius: var(--radius-card);
+  padding: 1.5rem;
+}
+
 /* Firefox 不认 ::-webkit-scrollbar，只会画原生滚动条；补上 token 让它跟 Chromium 那边一致。 */
 html {
   scrollbar-width: thin;
