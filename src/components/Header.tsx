@@ -62,6 +62,7 @@ const Header = () => {
     { name: '友链', href: '/#links', external: false },
     { name: '留言板', href: '/#comments', external: false },
     { name: '一些其他东西', href: '/gallery', external: false },
+    { name: '捞点吃的', href: '/hire', external: false },
     { name: 'GitHub', href: 'https://github.com/Darling-02-02', external: true },
   ];
 
