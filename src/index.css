@@ -27,7 +27,7 @@
   --bg-main-card: rgba(30, 30, 30, 0.85);
   --bg-input: rgba(255, 255, 255, 0.1);
   --bg-code: #1c1c1c;
-  --bg-code-header: #2a2a2a;
+  --bg-code-header: #333333; /* 比代码底 #1c1c1c 亮一档，头部才像一根工具栏而不是同一块灰 */
   --bg-tag: rgba(255, 255, 255, 0.1);
   --bg-blockquote: rgba(255, 255, 255, 0.06);
   --bg-hover: rgba(255, 255, 255, 0.1);
@@ -226,7 +226,7 @@ body {
   --bg-main-card: rgba(30, 30, 30, 0.68);
   --bg-input: rgba(255, 255, 255, 0.08);
   --bg-code: #1c1c1c;
-  --bg-code-header: #2a2a2a;
+  --bg-code-header: #333333; /* 比代码底 #1c1c1c 亮一档，头部才像一根工具栏而不是同一块灰 */
   --bg-tag: rgba(255, 255, 255, 0.12);
   --bg-blockquote: rgba(255, 255, 255, 0.07);
   --bg-hover: rgba(255, 255, 255, 0.1);
@@ -1166,12 +1166,15 @@ textarea {
   white-space: nowrap;
 }
 
-/* 代码块：圆角卡片 + 语言标签 + 复制按钮 + 横向滚动 */
+/* 代码块：圆角卡片 + 语言标签（带图标）+ 复制按钮 + 横向滚动。
+   边框和头部分隔线用 --border-tag（比 --border-card 亮一档）：代码块是正文里的「异物」，
+   太淡就糊成一片灰；左侧那根 --accent 竖条是它的记号，深色主题白、浅色主题近黑，跟着主题翻面。 */
 .markdown-body .md-code {
-  border: 1px solid var(--border-card);
+  border: 1px solid var(--border-tag);
   border-radius: var(--md-radius);
   overflow: hidden;
   background: var(--bg-code);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
 }
 
 .markdown-body .md-code-header {
@@ -1179,25 +1182,37 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.4rem 0.6rem 0.4rem 0.95rem;
+  padding: 0.45rem 0.6rem 0.45rem 0.9rem;
   background: var(--bg-code-header);
-  border-bottom: 1px solid var(--border-card);
+  border-bottom: 1px solid var(--border-tag);
+}
+
+.markdown-body .md-code-header::before {
+  content: '';
+  flex: none;
+  width: 3px;
+  height: 1.05em;
+  border-radius: 2px;
+  background: var(--accent);
 }
 
 .markdown-body .md-code-lang {
+  margin-right: auto; /* 竖条和语言标签贴左边，复制按钮吃掉剩下的空隙 */
   font-family: 'Fira Code', 'JetBrains Mono', Consolas, monospace;
   font-size: 0.72rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  /* 原来用 --text-muted，压在 --bg-code-header 上只有 4:1，夜间更糊；上一档到 --text-secondary */
+  color: var(--text-secondary);
 }
 
 .markdown-body .md-copy {
   padding: 0.22rem 0.7rem;
-  border: 1px solid transparent;
+  /* 透明底的按钮在黑头部上等于没有按钮，给一枚看得见的玻璃片 */
+  border: 1px solid var(--border-tag);
   border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--text-muted);
+  background: var(--bg-tag);
+  color: var(--text-secondary);
   font-family: inherit;
   font-size: 0.72rem;
   cursor: pointer;
@@ -1206,8 +1221,8 @@ textarea {
 
 .markdown-body .md-copy:hover {
   color: var(--text-heading);
-  background: var(--bg-hover);
-  border-color: var(--border-tag);
+  background: var(--bg-social-hover);
+  border-color: var(--accent);
 }
 
 .markdown-body .md-code pre {
@@ -1225,6 +1240,13 @@ textarea {
   background: none;
   color: var(--text-code);
   font-size: inherit;
+}
+
+/* highlight.js 的 github-dark-dimmed 把注释压成 #768390，压在 #1c1c1c 上只有 4.4:1，
+   夜间读起来发脏；提亮一档到 6.4:1，仍然是「最弱的一层」，不会抢代码。 */
+:root[data-theme="dark"] .markdown-body .hljs-comment,
+:root[data-theme="dark"] .markdown-body .hljs-quote {
+  color: #9aa7b8;
 }
 
 /* 表格：圆角外框 + 横向滚动 + 很轻的斑马纹 */
