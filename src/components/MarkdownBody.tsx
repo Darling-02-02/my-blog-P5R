@@ -12,6 +12,22 @@ import { headingId } from '../lib/heading-id';
 import { textOf } from '../lib/hast-text';
 import type { HastNode } from '../lib/hast-text';
 
+// 代码块顶上那行「bash / python」前面配一枚小图标，扫一眼就知道是什么语言。
+// 只给常见语言配图，其余回落到 🧾 —— 不认识的别硬编。
+const LANG_EMOJI: Record<string, string> = {
+  bash: '🐚', sh: '🐚', shell: '🐚', zsh: '🐚', console: '🐚',
+  python: '🐍', py: '🐍',
+  js: '🟨', javascript: '🟨', jsx: '🟨',
+  ts: '🔷', typescript: '🔷', tsx: '🔷',
+  json: '🧩', yaml: '🧾', yml: '🧾', toml: '🧾', ini: '🧾',
+  r: '📊', sql: '🗄️', diff: '➕',
+  html: '🌐', xml: '🌐', css: '🎨', scss: '🎨',
+  dockerfile: '🐳', docker: '🐳',
+  c: '🔧', cpp: '🔧', java: '☕', go: '🐹', rust: '🦀',
+  markdown: '📝', md: '📝', text: '📄',
+};
+const langEmoji = (language: string) => LANG_EMOJI[language.trim().toLowerCase()] ?? '🧾';
+
 // 代码块只负责结构和复制行为，外观交给 index.css 里的 .markdown-body .md-code。
 const CodeBlock = ({
   language,
@@ -41,7 +57,9 @@ const CodeBlock = ({
   return (
     <div className="md-code">
       <div className="md-code-header">
-        <span className="md-code-lang">{language || 'code'}</span>
+        <span className="md-code-lang">
+          <span aria-hidden="true">{langEmoji(language)}</span> {language || 'code'}
+        </span>
         <button type="button" className="md-copy" onClick={() => void handleCopy()}>
           {/* aria-live 让“已复制 / 复制失败”的变化会被读屏播报 */}
           <span aria-live="polite">{copyLabel}</span>
