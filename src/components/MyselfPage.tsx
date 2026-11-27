@@ -57,6 +57,15 @@ const relay = {
   label: 'darling-02.cn/opc',
 };
 
+// RAG 知识库：将来 Dify 跑在云 VPS 的 docker 里，公网入口就是这个子域。
+// ponytail: 域名先占位，VPS 上 docker + 反代起来后 Dify 直接对到这个域名，前端不用再动。
+const rag = {
+  title: '🧠 RAG 知识库',
+  intro: '把攒下的文章和笔记灌进去，直接拿问题问它。',
+  href: 'https://rag.darling-02.cn',
+  label: 'rag.darling-02.cn',
+}
+
 /* 整行就是一条链接时用的样式。颜色复用主题里现成的 --text-link（深色主题白、浅色主题 #111），
    跟正文区分开；下划线单独调细一点、离字远一点，长 URL 不显得挤。 */
 const linkStyle: CSSProperties = {
@@ -121,6 +130,14 @@ const MyselfContent = () => (
       <p style={textStyle}>{relay.intro}</p>
       <p style={{ ...textStyle, marginTop: '0.75rem' }}>
         <a href={relay.href} style={linkStyle}>{relay.label} ↗</a>
+      </p>
+
+      <h3 style={{ ...subHeadingStyle, marginTop: '2.5rem' }}>{rag.title}</h3>
+      <p style={textStyle}>{rag.intro}</p>
+      <p style={{ ...textStyle, marginTop: '0.75rem' }}>
+        <a href={rag.href} target="_blank" rel="noopener noreferrer" style={linkStyle}>
+          {rag.label} ↗
+        </a>
       </p>
 
       <h3 style={{ ...subHeadingStyle, marginTop: '2.5rem' }}>💡 兴趣爱好</h3>
