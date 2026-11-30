@@ -10,6 +10,7 @@ import type { CategoryInput } from '../lib/category-content';
 import { categoryPublisher } from '../lib/category-publisher';
 import type { MyselfContent } from '../lib/myself-content';
 import { isProfileConflict, myselfPublisher } from '../lib/myself-publisher';
+import '../admin-ui.css';
 
 const TOKEN_KEY = 'blog_admin_token';
 
@@ -43,6 +44,10 @@ const toMessage = (error: unknown) => {
   if (error instanceof Error) return error.message;
   return '请求失败，请稍后重试';
 };
+
+// 状态条要红字还是普通字：接口回来的错误文案里带这些词，就按错误显示。
+const looksLikeError = (text: string) =>
+  text.includes('无效') || text.includes('失败') || text.includes('不足') || text.includes('连不上');
 
 const AdminPage = () => {
   const navigate = useNavigate();
@@ -240,162 +245,249 @@ const AdminPage = () => {
     }
   };
 
-  const panelStyle = {
-    // 后台要读文字、要长时间打字：用不透明的卡片底色 + 和文章卡一样的背景模糊，
-    // 别让墙纸插画透上来干扰（--bg-card 在半透明主题下只有 0.48）。
-    background: 'var(--bg-article-content)',
-    backdropFilter: 'blur(10px)',
-    border: '1px solid var(--border-card)',
-    borderRadius: '14px',
-    padding: '1.25rem',
-  };
-
   const categories = [...new Set(articles.map((article) => article.category))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  const myselfDirty = Boolean(myself) && myselfDraft.trim() !== myself?.mystic;
+  const myselfBlocked = busy || !myselfDraft.trim() || !myselfDirty;
 
   return (
-    <section style={{ minHeight: '100vh', padding: '6rem 1rem 3rem' }}>
-      <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'grid', gap: '1rem' }}>
-        <div style={{ ...panelStyle, display: 'flex', justifyContent: 'space-between', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+    <section className="admin-page">
+      <div className="admin-shell">
+        <header className="admin-panel admin-hero">
           <div>
-            <h1 style={{ margin: 0, color: 'var(--text-heading)' }}>📝 内容小后台</h1>
-            <p style={{ margin: '0.4rem 0 0', color: 'var(--text-muted)' }}>{activeArticleSource.panelHint}</p>
+            <p className="admin-kicker">content studio</p>
+            <h1 className="admin-title">📝 内容小后台</h1>
+            <p className="admin-hint">{activeArticleSource.panelHint}</p>
             {/* 本地 dev 读的是磁盘上的 Markdown，后台写的是 GitHub 仓库：不同步这件事必须说出来，
                 否则在后台删掉内容后本机页面照旧显示，看起来就像"删不掉"。 */}
-            {import.meta.env.DEV && activeArticleSource.kind === 'github' && <p style={{ margin: '0.4rem 0 0', color: 'var(--text-muted)', fontSize: '0.85rem' }}>本机 dev 页面读的是本地 Markdown，后台写的是仓库：在这里新建或删除内容后，本地要 git pull 才会跟着变（线上约 1 分钟后自动上线）。</p>}
+            {import.meta.env.DEV && activeArticleSource.kind === 'github' && (
+              <p className="admin-hint admin-hint--dev">
+                本机 dev 页面读的是本地 Markdown，后台写的是仓库：在这里新建或删除内容后，本地要 git pull 才会跟着变（线上约 1 分钟后自动上线）。
+              </p>
+            )}
           </div>
-          <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            {token && <span style={{ fontSize: '0.8rem', padding: '0.3rem 0.7rem', borderRadius: '999px', border: '1px solid var(--border-card)', color: '#1a7f37' }}>已连接</span>}
-            {token && <button type="button" onClick={() => clearAdminSession()} style={{ padding: '0.6rem 1rem', border: '1px solid var(--border-card)', borderRadius: '8px', background: 'transparent', color: 'var(--text-muted)', cursor: 'pointer' }}>退出后台</button>}
-            <button type="button" onClick={() => navigate('/')} style={{ padding: '0.6rem 1rem', border: '1px solid var(--border-card)', borderRadius: '8px', background: 'transparent', color: 'var(--text-body)', cursor: 'pointer' }}>
+          <div className="admin-actions">
+            {token && (
+              <span className="admin-badge">
+                <span className="admin-badge__dot" aria-hidden="true" />
+                已连接
+              </span>
+            )}
+            {token && (
+              <button type="button" className="admin-btn" onClick={() => clearAdminSession()}>
+                退出后台
+              </button>
+            )}
+            <button type="button" className="admin-btn" onClick={() => navigate('/')}>
               返回网站
             </button>
           </div>
-        </div>
+        </header>
 
-        {!token && <form onSubmit={handleTokenSubmit} style={{ ...panelStyle, display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <label htmlFor="admin-token" style={{ flex: '1 1 280px', display: 'grid', gap: '0.35rem', color: 'var(--text-body)' }}>
-            {activeArticleSource.tokenLabel}
-            <input id="admin-token" type="password" value={tokenInput} onChange={(event) => setTokenInput(event.target.value)} style={{ padding: '0.7rem 0.8rem', border: '1px solid var(--border-card)', borderRadius: '8px', background: 'var(--bg-card)', color: 'var(--text-body)' }} />
-          </label>
-          <button type="submit" style={{ alignSelf: 'end', padding: '0.7rem 1.2rem', border: 'none', borderRadius: '8px', background: 'var(--accent-fill)', color: '#fff', cursor: 'pointer', fontWeight: 700 }}>
-            连接后台
-          </button>
-        </form>}
-
-        {message && <p role="alert" style={{ ...panelStyle, color: message.includes('无效') || message.includes('失败') || message.includes('不足') ? 'var(--text-danger)' : 'var(--text-body)', margin: 0 }}>{message}</p>}
-
-        <style>{`
-          .admin-tabs{display:flex;gap:.5rem;flex-wrap:wrap;background:var(--bg-article-content);border:1px solid var(--border-card);border-radius:14px;padding:.6rem;backdrop-filter:blur(10px)}
-          .admin-tab{padding:.6rem 1.1rem;border:1px solid var(--border-card);border-radius:10px;background:var(--bg-card);color:var(--text-body);cursor:pointer;font:inherit}
-          .admin-tab[data-active]{background:var(--accent-fill);border-color:var(--accent-fill);color:#fff;font-weight:700}
-          .admin-grid{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.6fr);gap:1rem;align-items:flex-start}
-          .admin-cols{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.2fr);gap:1.25rem;align-items:flex-start}
-          @media (max-width:900px){.admin-grid,.admin-cols{grid-template-columns:minmax(0,1fr)}}
-        `}</style>
-
-        {token && <div role="tablist" aria-label="内容管理" className="admin-tabs">
-          {([['articles', `📄 独立文章（${articles.length}）`], ['categories', `🗂 幕后栏目（${categoryList?.length ?? 0}）`], ['myself', '🔮 个人简介']] as const).map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={adminMode === id} onClick={() => setAdminMode(id)} className="admin-tab" data-active={adminMode === id ? 'true' : undefined}>{label}</button>
-          ))}
-        </div>}
-        {token && adminMode === 'categories' && <div style={panelStyle}>
-          {activeArticleSource.kind === 'github' ? (
-            categoryList ? (
-              <CategoryManager
-                token={token}
-                categories={categoryList}
-                sha={categorySha}
-                articles={articles}
-                onChanged={() => loadCategories(token)}
+        {!token && (
+          <form onSubmit={handleTokenSubmit} className="admin-panel admin-login">
+            <label htmlFor="admin-token" className="admin-field admin-login__field">
+              <span className="admin-label">{activeArticleSource.tokenLabel}</span>
+              <input
+                id="admin-token"
+                type="password"
+                className="admin-input"
+                value={tokenInput}
+                onChange={(event) => setTokenInput(event.target.value)}
               />
+            </label>
+            <button type="submit" className="admin-btn admin-btn--primary">
+              连接后台
+            </button>
+          </form>
+        )}
+
+        {message && (
+          <p role="alert" className={`admin-panel admin-note${looksLikeError(message) ? ' admin-note--error' : ''}`}>
+            {message}
+          </p>
+        )}
+
+        {token && (
+          <div role="tablist" aria-label="内容管理" className="admin-tabs">
+            {([
+              ['articles', `📄 独立文章（${articles.length}）`],
+              ['categories', `🗂 幕后栏目（${categoryList?.length ?? 0}）`],
+              ['myself', '🔮 个人简介'],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={adminMode === id}
+                onClick={() => setAdminMode(id)}
+                className="admin-tab"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {token && adminMode === 'categories' && (
+          <div className="admin-panel">
+            {activeArticleSource.kind === 'github' ? (
+              categoryList ? (
+                <CategoryManager
+                  token={token}
+                  categories={categoryList}
+                  sha={categorySha}
+                  articles={articles}
+                  onChanged={() => loadCategories(token)}
+                />
+              ) : (
+                <div className="admin-stack--start">
+                  <p role="status" className="admin-status">
+                    {categoryError ?? '正在读取仓库里的栏目表…'}
+                  </p>
+                  {categoryError && (
+                    <button type="button" className="admin-btn admin-btn--sm" onClick={() => void loadCategories(token)}>
+                      重新读取
+                    </button>
+                  )}
+                </div>
+              )
             ) : (
-              <div style={{ display: 'grid', gap: '0.6rem', justifyItems: 'start' }}>
-                <p role="status" style={{ margin: 0, color: 'var(--text-body)' }}>{categoryError ?? '正在读取仓库里的栏目表…'}</p>
-                {categoryError && <button type="button" onClick={() => void loadCategories(token)} style={{ border: '1px solid var(--border-card)', borderRadius: 6, padding: '0.35rem 0.7rem', background: 'transparent', color: 'var(--text-body)', cursor: 'pointer' }}>重新读取</button>}
+              <p role="status" className="admin-status">当前后端数据库只存文章；幕后栏目表放在仓库里，请用 GitHub 模式管理。</p>
+            )}
+          </div>
+        )}
+
+        {token && adminMode === 'myself' && (
+          <div className="admin-panel">
+            {activeArticleSource.kind !== 'github' ? (
+              <p role="status" className="admin-status">当前后端数据库只存文章；个人简介配置放在仓库里，请用 GitHub 模式管理。</p>
+            ) : myself ? (
+              <div className="admin-stack--tight">
+                <h2 className="admin-panel-title">🔮 神秘力量</h2>
+                <p className="admin-hint">
+                  这段文案显示在个人简介页（/myself）的「🔮 神秘力量」标题下面，存在仓库的
+                  <code> src/content/myself.json</code> 里；保存后会提交到仓库，约 1 分钟后站点重新构建生效。
+                </p>
+                <textarea
+                  className="admin-input"
+                  value={myselfDraft}
+                  onChange={(event) => setMyselfDraft(event.target.value)}
+                  rows={3}
+                  aria-label="神秘力量文案"
+                />
+                <div className="admin-actions">
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn--primary"
+                    disabled={myselfBlocked}
+                    onClick={() => void handleSaveMyself()}
+                  >
+                    {busy ? '提交中…' : '保存'}
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-btn"
+                    disabled={busy || !myselfDirty}
+                    onClick={() => setMyselfDraft(myself.mystic)}
+                  >
+                    还原
+                  </button>
+                  <span className="admin-item__meta">当前仓库里的值：{myself.mystic}</span>
+                </div>
+                {myselfError && <p role="alert" className="admin-note admin-note--error">{myselfError}</p>}
               </div>
-            )
-          ) : (
-            <p role="status" style={{ margin: 0, color: 'var(--text-body)' }}>当前后端数据库只存文章；幕后栏目表放在仓库里，请用 GitHub 模式管理。</p>
-          )}
-        </div>}
-        {token && adminMode === 'myself' && <div style={panelStyle}>
-          {activeArticleSource.kind !== 'github' ? (
-            <p role="status" style={{ margin: 0, color: 'var(--text-body)' }}>当前后端数据库只存文章；个人简介配置放在仓库里，请用 GitHub 模式管理。</p>
-          ) : myself ? (
-            <div style={{ display: 'grid', gap: '0.6rem' }}>
-              <h2 style={{ margin: 0, color: 'var(--text-heading)', fontSize: '1.1rem' }}>🔮 神秘力量</h2>
-              <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                这段文案显示在个人简介页（/myself）的「🔮 神秘力量」标题下面，存在仓库的
-                <code> src/content/myself.json</code> 里；保存后会提交到仓库，约 1 分钟后站点重新构建生效。
-              </p>
-              <textarea
-                value={myselfDraft}
-                onChange={(event) => setMyselfDraft(event.target.value)}
-                rows={3}
-                aria-label="神秘力量文案"
-                style={{ padding: '0.7rem 0.8rem', border: '1px solid var(--border-card)', borderRadius: '8px', background: 'var(--bg-card)', color: 'var(--text-body)', font: 'inherit', resize: 'vertical' }}
-              />
-              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  disabled={busy || !myselfDraft.trim() || myselfDraft.trim() === myself.mystic}
-                  onClick={() => void handleSaveMyself()}
-                  style={{ padding: '0.6rem 1.2rem', border: 'none', borderRadius: '8px', background: 'var(--accent-fill)', color: '#fff', fontWeight: 700, cursor: busy || !myselfDraft.trim() || myselfDraft.trim() === myself.mystic ? 'not-allowed' : 'pointer', opacity: busy || !myselfDraft.trim() || myselfDraft.trim() === myself.mystic ? 0.55 : 1 }}
-                >
-                  {busy ? '提交中…' : '保存'}
-                </button>
-                <button type="button" disabled={busy || myselfDraft === myself.mystic} onClick={() => setMyselfDraft(myself.mystic)} style={{ padding: '0.6rem 1rem', border: '1px solid var(--border-card)', borderRadius: '8px', background: 'transparent', color: 'var(--text-body)', cursor: 'pointer' }}>
-                  还原
-                </button>
-                <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>当前仓库里的值：{myself.mystic}</span>
+            ) : (
+              <div className="admin-stack--start">
+                <p role="status" className="admin-status">{myselfError ?? '正在读取仓库里的个人简介配置…'}</p>
+                {myselfError && (
+                  <button type="button" className="admin-btn admin-btn--sm" onClick={() => void loadMyself(token)}>
+                    重新读取
+                  </button>
+                )}
               </div>
-              {myselfError && <p role="alert" style={{ margin: 0, color: 'var(--text-danger)' }}>{myselfError}</p>}
-            </div>
-          ) : (
-            <div style={{ display: 'grid', gap: '0.6rem', justifyItems: 'start' }}>
-              <p role="status" style={{ margin: 0, color: 'var(--text-body)' }}>{myselfError ?? '正在读取仓库里的个人简介配置…'}</p>
-              {myselfError && <button type="button" onClick={() => void loadMyself(token)} style={{ border: '1px solid var(--border-card)', borderRadius: 6, padding: '0.35rem 0.7rem', background: 'transparent', color: 'var(--text-body)', cursor: 'pointer' }}>重新读取</button>}
-            </div>
-          )}
-        </div>}
+            )}
+          </div>
+        )}
+
         {token && adminMode === 'articles' && (
           <div className="admin-grid">
-            <div style={{ ...panelStyle, display: 'grid', gap: '0.75rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                <h2 style={{ margin: 0, color: 'var(--text-heading)', fontSize: '1.1rem' }}>文章列表</h2>
-                <button type="button" onClick={() => { setSelected(undefined); setEditorError(null); }} style={{ border: 'none', borderRadius: '8px', padding: '0.5rem 0.9rem', background: 'var(--accent-fill)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+            <div className="admin-panel">
+              <div className="admin-panel-head">
+                <h2 className="admin-panel-title">文章列表</h2>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn--primary admin-btn--sm"
+                  onClick={() => { setSelected(undefined); setEditorError(null); }}
+                >
                   ＋ 新建文章
                 </button>
               </div>
-              {loading && <p role="status" style={{ color: 'var(--text-muted)' }}>加载中…</p>}
-              {!loading && articles.length === 0 && <p style={{ color: 'var(--text-muted)' }}>这里还没有文章哦～新建一篇就会出现在博客里。</p>}
-              {articles.map((article) => (
-                <div key={article.slug} style={{ borderTop: '1px solid var(--border-section)', padding: '0.7rem', borderRadius: 10, background: selected?.slug === article.slug ? 'var(--bg-hover)' : 'transparent' }}>
-                  <button type="button" onClick={() => { setSelected(article); setEditorError(null); }} style={{ width: '100%', textAlign: 'left', border: 'none', background: 'transparent', color: 'var(--text-body)', cursor: 'pointer', padding: 0 }}>
-                    <strong style={{ display: 'block', color: 'var(--text-heading)' }}>{article.title}</strong>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{article.category} · {article.date}</span>
-                  </button>
-                  <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                    {activeArticleSource.supportsDraft && (
-                      <span style={{ fontSize: '0.75rem', padding: '0.15rem 0.5rem', borderRadius: '999px', border: '1px solid var(--border-card)', color: article.status === 'published' ? '#1a7f37' : 'var(--text-muted)' }}>
-                        {article.status === 'published' ? '已发布' : '草稿'}
-                      </span>
-                    )}
-                    {activeArticleSource.setPublished && (
-                      <button type="button" disabled={busy} onClick={() => void handleSetPublished(article, article.status !== 'published')} style={{ border: '1px solid #1a7f37', borderRadius: '8px', padding: '0.4rem 0.7rem', background: 'transparent', color: '#1a7f37', cursor: 'pointer' }}>
-                        {article.status === 'published' ? '下架' : '发布'}
+              {loading && <p role="status" className="admin-status">加载中…</p>}
+              {!loading && articles.length === 0 && <p className="admin-empty">这里还没有文章哦～新建一篇就会出现在博客里。</p>}
+              {articles.length > 0 && (
+                <div className="admin-list">
+                  {articles.map((article) => (
+                    <div key={article.slug} className={`admin-item${selected?.slug === article.slug ? ' is-active' : ''}`}>
+                      <button
+                        type="button"
+                        className="admin-item__open"
+                        onClick={() => { setSelected(article); setEditorError(null); }}
+                      >
+                        <span className="admin-item__title">{article.title}</span>
+                        <span className="admin-item__meta">{article.category} · {article.date}</span>
                       </button>
-                    )}
-                    <button type="button" disabled={busy} onClick={() => { setSelected(article); setEditorError(null); }} style={{ border: '1px solid var(--border-card)', borderRadius: '8px', padding: '0.4rem 0.7rem', background: 'transparent', color: 'var(--accent)', cursor: 'pointer' }}>✏️ 编辑</button>
-                    <button type="button" disabled={busy} onClick={() => void handleDelete(article)} style={{ border: '1px solid #b00020', borderRadius: '8px', padding: '0.4rem 0.7rem', background: 'transparent', color: 'var(--text-danger)', cursor: 'pointer' }}>🗑 删除</button>
-                  </div>
+                      <div className="admin-item__actions">
+                        {activeArticleSource.supportsDraft && (
+                          <span className={`admin-chip${article.status === 'published' ? ' admin-chip--ok' : ''}`}>
+                            {article.status === 'published' ? '已发布' : '草稿'}
+                          </span>
+                        )}
+                        {activeArticleSource.setPublished && (
+                          <button
+                            type="button"
+                            className="admin-chip admin-chip--ok"
+                            disabled={busy}
+                            onClick={() => void handleSetPublished(article, article.status !== 'published')}
+                          >
+                            {article.status === 'published' ? '下架' : '发布'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--sm"
+                          disabled={busy}
+                          onClick={() => { setSelected(article); setEditorError(null); }}
+                        >
+                          ✏️ 编辑
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--sm admin-btn--danger"
+                          disabled={busy}
+                          onClick={() => void handleDelete(article)}
+                        >
+                          🗑 删除
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
 
-            <div style={panelStyle}>
-              <h2 style={{ marginTop: 0, color: 'var(--text-heading)', fontSize: '1.1rem' }}>{selected ? '编辑文章' : '新建文章'}</h2>
-              <ArticleEditor key={selected?.slug ?? 'new'} initialArticle={selected} categories={categories} busy={busy} error={editorError} onSave={handleSave} onCancel={() => { setSelected(undefined); setEditorError(null); }} />
+            <div className="admin-panel">
+              <div className="admin-panel-head">
+                <h2 className="admin-panel-title">{selected ? '编辑文章' : '新建文章'}</h2>
+              </div>
+              <ArticleEditor
+                key={selected?.slug ?? 'new'}
+                initialArticle={selected}
+                categories={categories}
+                busy={busy}
+                error={editorError}
+                onSave={handleSave}
+                onCancel={() => { setSelected(undefined); setEditorError(null); }}
+              />
             </div>
           </div>
         )}

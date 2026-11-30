@@ -1175,13 +1175,20 @@ textarea {
   overflow: hidden;
   background: var(--bg-code);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* 悬停时整块「亮一丝」：正文里代码块不止一块，光标停上去要能看出当前在读哪一块。 */
+.markdown-body .md-code:hover {
+  border-color: var(--border-input);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
 }
 
 .markdown-body .md-code-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
   padding: 0.45rem 0.6rem 0.45rem 0.9rem;
   background: var(--bg-code-header);
   border-bottom: 1px solid var(--border-tag);
@@ -1196,8 +1203,21 @@ textarea {
   background: var(--accent);
 }
 
+/* 语言标签做成胶囊：头部是一根通栏工具栏，光靠一行小字压在中间会显得空。
+   用 --bg-tag 当底：深色主题下比 #333 略亮、浅色主题下比 #e8eaed 略暗，两边都「贴」在头部上。 */
 .markdown-body .md-code-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   margin-right: auto; /* 竖条和语言标签贴左边，复制按钮吃掉剩下的空隙 */
+  max-width: 70%;
+  padding: 0.16rem 0.55rem;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-pill);
+  background: var(--bg-tag);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-family: 'Fira Code', 'JetBrains Mono', Consolas, monospace;
   font-size: 0.72rem;
   letter-spacing: 0.08em;
@@ -1207,6 +1227,10 @@ textarea {
 }
 
 .markdown-body .md-copy {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   padding: 0.22rem 0.7rem;
   /* 透明底的按钮在黑头部上等于没有按钮，给一枚看得见的玻璃片 */
   border: 1px solid var(--border-tag);
@@ -1215,6 +1239,7 @@ textarea {
   color: var(--text-secondary);
   font-family: inherit;
   font-size: 0.72rem;
+  line-height: 1.4;
   cursor: pointer;
   transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
@@ -1225,13 +1250,50 @@ textarea {
   border-color: var(--accent);
 }
 
+.markdown-body .md-copy:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 复制成功后整枚按钮换成强调色：这是唯一一个「按下去有结果」的控件，
+   结果必须看得见，只改两个字太容易错过。 */
+.markdown-body .md-copy[data-copied='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .markdown-body .md-code pre {
   margin: 0;
-  padding: 1rem 1.15rem;
-  overflow-x: auto; /* 长代码横向滚动，不撑爆页面 */
+  padding: 1rem 1.15rem 1.1rem;
+  /* 两个方向都在块内滚：横向不撑爆页面，纵向别让一段日志把正文顶走几十屏 */
+  overflow: auto;
+  max-height: 30rem;
+  overscroll-behavior: contain;
   font-size: 0.9rem;
   line-height: 1.65;
   tab-size: 2;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* 代码块里的滚动条比整页的细一档，并且不要轨道底色——代码底本身就是它的轨道 */
+.markdown-body .md-code pre::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.markdown-body .md-code pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.markdown-body .md-code pre::-webkit-scrollbar-thumb {
+  border: 2px solid var(--bg-code);
+  border-radius: var(--radius-pill);
+  background: var(--scrollbar-thumb);
+}
+
+.markdown-body .md-code pre::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
 }
 
 .markdown-body .md-code pre code {

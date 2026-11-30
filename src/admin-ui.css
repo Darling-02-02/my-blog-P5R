@@ -1,0 +1,598 @@
+/* ===========================================================================
+   后台管理页（/admin：AdminPage + ArticleEditor + CategoryManager）
+   单独一份，不塞进 index.css：三万多字节的全局样式表已经够长，后台那套
+   .admin-* 类名跟前台没有任何交集，拆出来改哪个都更省事。
+   （AdminPage.tsx 顶部 import 它；Vite 会跟着该模块一起打进包里。）
+
+   这一页和前台不同：要读字、要长时间打字、要一眼扫到「哪篇被选中的」，
+   所以面板用不透明的文章底色（别让墙纸透上来）、控件统一 --radius-sm 一档圆角、
+   状态色（已连接/删除）只留在标签和删除键上，其余全走黑白灰令牌。
+   =========================================================================== */
+
+/* 状态色是本页仅有的两处彩色：绿=已连接/已发布，红=删除/报错。
+   它们只承担语义，不做装饰；深浅两套主题各给一档对得上底色的亮度。 */
+.admin-page {
+  --admin-ok: #57c27a;
+  --admin-ok-border: rgba(87, 194, 122, 0.45);
+  --admin-danger: #ff7a7a;
+  --admin-danger-border: rgba(255, 122, 122, 0.42);
+  --admin-warn: #d9a54a;
+
+  min-height: 100vh;
+  padding: 6rem 1rem 3rem;
+}
+
+:root[data-theme='light'] .admin-page {
+  --admin-ok: #1a7f37;
+  --admin-ok-border: rgba(26, 127, 55, 0.4);
+  --admin-danger: #b00020;
+  --admin-danger-border: rgba(176, 0, 32, 0.35);
+  --admin-warn: #8a5a00;
+}
+
+.admin-shell {
+  display: grid;
+  gap: 1rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.admin-panel {
+  padding: 1.25rem;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  background: var(--bg-article-content);
+  backdrop-filter: blur(10px);
+}
+
+/* ---- 页头 ---- */
+
+.admin-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.admin-kicker {
+  margin: 0 0 0.5rem;
+  font-family: 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.admin-title {
+  margin: 0;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  letter-spacing: 0.01em;
+  color: var(--text-heading);
+}
+
+.admin-hint {
+  max-width: 62ch;
+  margin: 0.5rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+/* dev 那句「本地要 git pull 才会变」是个容易踩的坑，用一条竖线把它和普通说明分开 */
+.admin-hint--dev {
+  padding: 0.5rem 0.75rem;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--bg-category-item);
+  font-family: 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.78rem;
+}
+
+.admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  color: var(--text-body);
+}
+
+.admin-badge__dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: var(--admin-ok);
+  box-shadow: 0 0 6px var(--admin-ok);
+}
+
+/* ---- 按钮 ---- */
+
+.admin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-body);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.admin-btn:hover:not(:disabled) {
+  border-color: var(--border-input);
+  background: var(--bg-hover);
+  color: var(--text-heading);
+}
+
+.admin-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.admin-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-btn--primary {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: #fff;
+  font-weight: 700;
+}
+
+.admin-btn--primary:hover:not(:disabled) {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: #fff;
+  filter: brightness(1.2);
+}
+
+.admin-btn--sm {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.78rem;
+}
+
+.admin-btn--danger {
+  border-color: var(--admin-danger-border);
+  color: var(--admin-danger);
+}
+
+.admin-btn--danger:hover:not(:disabled) {
+  border-color: var(--admin-danger);
+  background: transparent;
+  color: var(--admin-danger);
+}
+
+/* ---- 登录 ---- */
+
+.admin-login {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.admin-login__field {
+  flex: 1 1 300px;
+}
+
+/* ---- 表单控件 ---- */
+
+.admin-field {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.admin-label {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.admin-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-body);
+  font: inherit;
+  font-size: 0.9rem;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.admin-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.73;
+}
+
+/* 焦点环用 box-shadow 而不是 outline：输入框紧贴卡片边缘时 outline 容易被裁掉 */
+.admin-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--bg-card);
+  box-shadow: 0 0 0 3px var(--bg-hover);
+}
+
+textarea.admin-input {
+  resize: vertical;
+  line-height: 1.7;
+}
+
+.admin-input--code {
+  min-height: 360px;
+  font-family: 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  tab-size: 2;
+}
+
+/* 「导入 Markdown」原来那个 <input type=file> 是直接露在外面的原生控件，
+   和旁边手写的按钮长得完全不像一对；这里把 input 缩成 1px，label 自己当按钮，
+   focus-within 保住键盘可达性。 */
+.admin-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px dashed var(--border-input);
+  border-radius: var(--radius-sm);
+  color: var(--text-body);
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.admin-file:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.admin-file:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.admin-file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.admin-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.9rem;
+}
+
+.admin-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.admin-form fieldset {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.admin-section-title {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-heading);
+}
+
+.admin-toolbar {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.admin-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.admin-preview {
+  min-height: 360px;
+  padding: 1rem;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  overflow: auto;
+}
+
+/* ---- 标签页 ---- */
+
+.admin-tabs {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.45rem;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-pill);
+  background: var(--bg-article-content);
+  backdrop-filter: blur(10px);
+  flex-wrap: wrap;
+}
+
+.admin-tab {
+  padding: 0.55rem 1.1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.admin-tab:hover {
+  color: var(--text-heading);
+  background: var(--bg-hover);
+}
+
+.admin-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.admin-tab[aria-selected='true'],
+.admin-tab[aria-selected='true']:hover {
+  background: var(--accent-fill);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ---- 两栏布局 ---- */
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.85fr) minmax(0, 1.6fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.admin-cols {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.admin-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+}
+
+.admin-panel-title {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text-heading);
+}
+
+/* 列表自己滚：文章多起来以后，右边编辑器不该被列表长度带着一起滚出屏幕 */
+.admin-list {
+  display: grid;
+  gap: 0.5rem;
+  max-height: min(70vh, 42rem);
+  padding-right: 0.2rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.admin-item {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius-sm) + 2px);
+  background: var(--bg-category-item);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.admin-item:hover {
+  border-color: var(--border-card);
+  background: var(--bg-hover);
+}
+
+.admin-item.is-active {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.admin-item__open {
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-item__open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.admin-item__title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-heading);
+}
+
+.admin-item__meta {
+  font-family: 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+.admin-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.admin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.admin-chip--ok {
+  border-color: var(--admin-ok-border);
+  color: var(--admin-ok);
+}
+
+/* ---- 状态与提示 ---- */
+
+.admin-note {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--text-body);
+}
+
+.admin-note--error {
+  color: var(--admin-danger);
+}
+
+.admin-empty,
+.admin-status {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.admin-status {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.admin-warn {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--admin-warn);
+}
+
+/* ---- 栏目：色板与堆叠容器 ---- */
+
+.admin-swatches {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.admin-swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-swatch:hover {
+  transform: scale(1.12);
+}
+
+.admin-swatch[aria-pressed='true'] {
+  border-color: var(--text-heading);
+}
+
+.admin-stack {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.admin-stack--tight {
+  gap: 0.6rem;
+}
+
+.admin-stack--start {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+@media (max-width: 900px) {
+  .admin-grid,
+  .admin-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-page {
+    padding: 5rem 0.85rem 2.5rem;
+  }
+
+  .admin-panel {
+    padding: 1rem;
+  }
+
+  .admin-list {
+    max-height: none;
+  }
+}
+
+/* 小屏上代码块头部的语言胶囊不能顶掉复制按钮 */
+@media (max-width: 640px) {
+  .markdown-body .md-code-lang {
+    max-width: 52%;
+  }
+}

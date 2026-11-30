@@ -52,7 +52,9 @@ const CodeBlock = ({
     window.setTimeout(() => setCopyState('idle'), 2000);
   };
 
-  const copyLabel = copyState === 'copied' ? '已复制 ✓' : copyState === 'failed' ? '复制失败，请手动选中' : '复制';
+  // 图标和文字各管一半：图标给出「按下去有反应」，文字把话说清楚（尤其是失败那次）。
+  const copyIcon = copyState === 'copied' ? '✓' : copyState === 'failed' ? '⚠' : '⧉';
+  const copyLabel = copyState === 'copied' ? '已复制' : copyState === 'failed' ? '复制失败，请手动选中' : '复制';
 
   return (
     <div className="md-code">
@@ -60,7 +62,13 @@ const CodeBlock = ({
         <span className="md-code-lang">
           <span aria-hidden="true">{langEmoji(language)}</span> {language || 'code'}
         </span>
-        <button type="button" className="md-copy" onClick={() => void handleCopy()}>
+        <button
+          type="button"
+          className="md-copy"
+          data-copied={copyState === 'copied' ? 'true' : undefined}
+          onClick={() => void handleCopy()}
+        >
+          <span aria-hidden="true">{copyIcon}</span>
           {/* aria-live 让“已复制 / 复制失败”的变化会被读屏播报 */}
           <span aria-live="polite">{copyLabel}</span>
         </button>

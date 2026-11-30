@@ -78,83 +78,78 @@ const ArticleEditor = ({ initialArticle, categories, busy, error, onSave, onCanc
     });
   };
 
-  const fieldStyle = { display: 'grid', gap: '0.35rem' };
-  const inputStyle = {
-    width: '100%',
-    padding: '0.7rem 0.8rem',
-    border: '1px solid var(--border-card)',
-    borderRadius: '8px',
-    background: 'var(--bg-card)',
-    color: 'var(--text-body)',
-    boxSizing: 'border-box' as const,
-  };
+  const importFailed = /失败|不能|请选择/.test(importMessage);
 
   return (
-    <form onSubmit={handleSubmit}>
-      <fieldset disabled={busy || importing} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: 'grid', gap: '1rem' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-        <label style={fieldStyle}>
-          标题
-          <input required value={form.title} onChange={(event) => update('title', event.target.value)} style={inputStyle} />
-        </label>
-        <label style={fieldStyle}>
-          Slug
-          <input required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={form.slug} onChange={(event) => update('slug', event.target.value)} style={inputStyle} />
-        </label>
-        <label style={fieldStyle}>
-          分类（栏目）
-          <input required list="article-category-options" value={form.category} onChange={(event) => update('category', event.target.value)} style={inputStyle} placeholder="直接输入就是新栏目" />
-          <datalist id="article-category-options">
-            {categories.map((category) => (
-              <option key={category} value={category} />
-            ))}
-          </datalist>
-        </label>
-      </div>
-
-      <label style={fieldStyle}>
-        摘要
-        <textarea required value={form.excerpt} onChange={(event) => update('excerpt', event.target.value)} style={{ ...inputStyle, minHeight: '90px', resize: 'vertical' }} />
-      </label>
-
-      <label style={fieldStyle}>
-        标签（用逗号分隔）
-        <input value={form.tagsText} onChange={(event) => update('tagsText', event.target.value)} style={inputStyle} placeholder="React, TypeScript" />
-      </label>
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-        <strong>Markdown 正文</strong>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <label style={{ border: '1px solid var(--border-card)', borderRadius: '8px', padding: '0.55rem 0.8rem', cursor: importing ? 'wait' : 'pointer', color: 'var(--text-body)' }}>
-            {importing ? '读取中…' : '导入 Markdown'}
-            <input aria-label="选择 Markdown 文件" type="file" accept=".md,.markdown,text/markdown" disabled={busy || importing} onChange={(event) => { void importFile(event.target.files?.[0]); event.currentTarget.value = ''; }} />
+    <form className="admin-form" onSubmit={handleSubmit}>
+      <fieldset disabled={busy || importing}>
+        <div className="admin-row">
+          <label className="admin-field">
+            <span className="admin-label">标题</span>
+            <input className="admin-input" required value={form.title} onChange={(event) => update('title', event.target.value)} />
           </label>
-          <button type="button" onClick={() => setPreview((value) => !value)} style={{ padding: '0.55rem 0.8rem', border: '1px solid var(--border-card)', borderRadius: '8px', background: preview ? 'var(--bg-hover)' : 'transparent', color: 'var(--text-body)', cursor: 'pointer' }}>
-            {preview ? '返回编辑' : '预览渲染'}
+          <label className="admin-field">
+            <span className="admin-label">Slug</span>
+            <input className="admin-input" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={form.slug} onChange={(event) => update('slug', event.target.value)} />
+          </label>
+          <label className="admin-field">
+            <span className="admin-label">分类（栏目）</span>
+            <input className="admin-input" required list="article-category-options" value={form.category} onChange={(event) => update('category', event.target.value)} placeholder="直接输入就是新栏目" />
+            <datalist id="article-category-options">
+              {categories.map((category) => (
+                <option key={category} value={category} />
+              ))}
+            </datalist>
+          </label>
+        </div>
+
+        <label className="admin-field">
+          <span className="admin-label">摘要</span>
+          <textarea className="admin-input" required value={form.excerpt} onChange={(event) => update('excerpt', event.target.value)} rows={3} style={{ minHeight: '90px' }} />
+        </label>
+
+        <label className="admin-field">
+          <span className="admin-label">标签（用逗号分隔）</span>
+          <input className="admin-input" value={form.tagsText} onChange={(event) => update('tagsText', event.target.value)} placeholder="React, TypeScript" />
+        </label>
+
+        <div className="admin-section-head">
+          <span className="admin-section-title">Markdown 正文</span>
+          <div className="admin-toolbar">
+            <label className="admin-file">
+              {importing ? '读取中…' : '导入 Markdown'}
+              <input aria-label="选择 Markdown 文件" type="file" accept=".md,.markdown,text/markdown" disabled={busy || importing} onChange={(event) => { void importFile(event.target.files?.[0]); event.currentTarget.value = ''; }} />
+            </label>
+            <button type="button" className="admin-btn admin-btn--sm" onClick={() => setPreview((value) => !value)}>
+              {preview ? '返回编辑' : '预览渲染'}
+            </button>
+          </div>
+        </div>
+
+        {importMessage && (
+          <p role="status" className={`admin-note${importFailed ? ' admin-note--error' : ''}`}>{importMessage}</p>
+        )}
+
+        {preview ? (
+          <div className="admin-preview">
+            <Suspense fallback={<p role="status" className="admin-status">加载预览…</p>}>
+              <MarkdownBody content={form.content} />
+            </Suspense>
+          </div>
+        ) : (
+          <textarea className="admin-input admin-input--code" aria-label="Markdown 正文" required value={form.content} onChange={(event) => update('content', event.target.value)} />
+        )}
+
+        {error && <p role="alert" className="admin-note admin-note--error">{error}</p>}
+
+        <div className="admin-form-actions">
+          <button type="button" className="admin-btn" onClick={onCancel} disabled={busy}>
+            取消
+          </button>
+          <button type="submit" className="admin-btn admin-btn--primary" disabled={busy}>
+            {busy ? '保存中…' : initialArticle ? '保存修改' : '保存文章'}
           </button>
         </div>
-      </div>
-      {importMessage && <p role="status" style={{ margin: 0, color: importMessage.includes('失败') || importMessage.includes('不能') || importMessage.includes('请选择') ? 'var(--text-danger)' : 'var(--text-muted)' }}>{importMessage}</p>}
-      {preview ? (
-        <div style={{ minHeight: '360px', padding: '1rem', border: '1px solid var(--border-card)', borderRadius: '8px', overflow: 'auto' }}>
-          <Suspense fallback={<p role="status">加载预览…</p>}>
-            <MarkdownBody content={form.content} />
-          </Suspense>
-        </div>
-      ) : (
-        <textarea aria-label="Markdown 正文" required value={form.content} onChange={(event) => update('content', event.target.value)} style={{ ...inputStyle, minHeight: '360px', resize: 'vertical', fontFamily: 'monospace', lineHeight: 1.6 }} />
-      )}
-
-      {error && <p role="alert" style={{ color: 'var(--text-danger)', margin: 0 }}>{error}</p>}
-
-      <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-        <button type="button" onClick={onCancel} disabled={busy} style={{ padding: '0.7rem 1.2rem', border: '1px solid var(--border-card)', borderRadius: '8px', background: 'transparent', color: 'var(--text-body)', cursor: 'pointer' }}>
-          取消
-        </button>
-        <button type="submit" disabled={busy} style={{ padding: '0.7rem 1.2rem', border: 'none', borderRadius: '8px', background: 'var(--accent-fill)', color: '#fff', cursor: 'pointer', fontWeight: 700 }}>
-          {busy ? '保存中…' : initialArticle ? '保存修改' : '保存文章'}
-        </button>
-      </div>
       </fieldset>
     </form>
   );

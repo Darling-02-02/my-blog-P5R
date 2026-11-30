@@ -5,11 +5,6 @@ import { categoryPublisher, isCategoryConflict } from '../lib/category-publisher
 
 const presetColors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#7c5cff', '#96ceb4', '#f39c12', '#8e44ad', '#2ecc71', '#e67e22'];
 
-const inputStyle: React.CSSProperties = { width: '100%', boxSizing: 'border-box', padding: '0.65rem', border: '1px solid var(--border-card)', borderRadius: 6, color: 'var(--text-body)', background: 'var(--bg-card)' };
-const labelStyle: React.CSSProperties = { display: 'grid', gap: '0.35rem', color: 'var(--text-body)' };
-const warnStyle: React.CSSProperties = { margin: '-0.35rem 0 0', color: '#b26a00', fontSize: '0.82rem' };
-const smallButtonStyle: React.CSSProperties = { border: '1px solid var(--border-card)', borderRadius: 8, padding: '0.4rem 0.7rem', background: 'transparent', color: 'var(--text-body)', cursor: 'pointer' };
-
 interface Draft {
   name: string;
   description: string;
@@ -126,65 +121,100 @@ export default function CategoryManager({ token, categories, sha, articles, onCh
 
   return (
     <div className={formOpen ? 'admin-cols' : undefined}>
-      <div style={{ display: 'grid', gap: '0.75rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-          <h2 style={{ margin: 0, color: 'var(--text-heading)', fontSize: '1.1rem' }}>幕后栏目（{categories.length}）</h2>
-          <button type="button" onClick={() => openForm(null)} style={{ border: 'none', borderRadius: 8, padding: '0.5rem 0.9rem', background: 'var(--accent-fill)', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>＋ 新建栏目</button>
+      <div className="admin-stack">
+        <div className="admin-panel-head">
+          <h2 className="admin-panel-title">幕后栏目（{categories.length}）</h2>
+          <button type="button" className="admin-btn admin-btn--primary admin-btn--sm" onClick={() => openForm(null)}>
+            ＋ 新建栏目
+          </button>
         </div>
-        <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+        <p className="admin-hint">
           栏目决定首页卡片和 /category/&lt;栏目名&gt; 页面，这里的顺序就是首页卡片顺序；还没有文章的栏目也会显示。
         </p>
-        {categories.length === 0 && <p style={{ margin: 0, color: 'var(--text-muted)' }}>仓库里的栏目表是空的，先点「＋ 新建栏目」加一个。</p>}
+        {categories.length === 0 && <p className="admin-empty">仓库里的栏目表是空的，先点「＋ 新建栏目」加一个。</p>}
         {categories.map((category, index) => {
           const articleTotal = articleCount(category.name);
+          const active = editing === category.name;
           return (
-            <div key={category.name} style={{ borderTop: '1px solid var(--border-section)', padding: '0.7rem', borderRadius: 10, display: 'grid', gap: '0.4rem', background: editing === category.name ? 'var(--bg-hover)' : 'transparent' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <span aria-hidden style={{ width: 12, height: 12, borderRadius: '50%', background: category.color, display: 'inline-block' }} />
-                <strong style={{ color: 'var(--text-heading)' }}>{category.name}</strong>
-                <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>
-                  {articleTotal} 篇文章
-                </span>
-                <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                  <button type="button" onClick={() => openForm(category)} style={smallButtonStyle}>✏️ 编辑</button>
-                  <button type="button" disabled={busy || index === 0} onClick={() => void move(index, -1)} style={smallButtonStyle} aria-label={`把「${category.name}」上移`}>↑ 上移</button>
-                  <button type="button" disabled={busy || index === categories.length - 1} onClick={() => void move(index, 1)} style={smallButtonStyle} aria-label={`把「${category.name}」下移`}>↓ 下移</button>
-                  <button type="button" disabled={busy} onClick={() => void remove(category)} style={{ ...smallButtonStyle, borderColor: 'rgba(176,0,32,0.5)', color: 'var(--text-danger)' }}>🗑 删除</button>
+            <div key={category.name} className={`admin-item${active ? ' is-active' : ''}`}>
+              <div className="admin-item__actions">
+                <span
+                  aria-hidden="true"
+                  style={{ width: 12, height: 12, borderRadius: '50%', background: category.color, flex: 'none' }}
+                />
+                <span className="admin-item__title">{category.name}</span>
+                <span className="admin-item__meta">{articleTotal} 篇文章</span>
+                <div className="admin-toolbar" style={{ marginLeft: 'auto' }}>
+                  <button type="button" className="admin-btn admin-btn--sm" onClick={() => openForm(category)}>✏️ 编辑</button>
+                  <button type="button" className="admin-btn admin-btn--sm" disabled={busy || index === 0} onClick={() => void move(index, -1)} aria-label={`把「${category.name}」上移`}>↑ 上移</button>
+                  <button type="button" className="admin-btn admin-btn--sm" disabled={busy || index === categories.length - 1} onClick={() => void move(index, 1)} aria-label={`把「${category.name}」下移`}>↓ 下移</button>
+                  <button type="button" className="admin-btn admin-btn--sm admin-btn--danger" disabled={busy} onClick={() => void remove(category)}>🗑 删除</button>
                 </div>
               </div>
-              <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.85rem' }}>{category.description || '（还没有简介）'}</p>
-              {articleTotal === 0 && <p style={warnStyle}>空栏目：还没有文章，首页卡片会显示「还没有内容」。</p>}
+              <p className="admin-hint">{category.description || '（还没有简介）'}</p>
+              {articleTotal === 0 && <p className="admin-warn">空栏目：还没有文章，首页卡片会显示「还没有内容」。</p>}
             </div>
           );
         })}
       </div>
 
-      <div style={{ display: 'grid', gap: '0.75rem', alignContent: 'start' }}>
-      {formOpen && <form onSubmit={(event) => { void submit(event); }} style={{ display: 'grid', gap: '0.85rem' }}>
-        <h3 style={{ margin: 0, color: 'var(--text-heading)' }}>{editing === null ? '新建栏目' : `编辑栏目：${editing}`}</h3>
-        <label style={labelStyle}>栏目名称
-          <input required value={draft.name} onChange={(event) => field('name', event.target.value)} style={inputStyle} placeholder="例如：前端" />
-        </label>
-        {editing !== null && draft.name.trim() !== editing && (
-          <p style={warnStyle}>改名后，原来按「{editing}」归档的文章还留在旧栏目名下（文章的分类写在各自的 Markdown 里），要挨个改成新栏目名。</p>
+      <div className="admin-stack">
+        {formOpen && (
+          <form className="admin-form" onSubmit={(event) => { void submit(event); }}>
+            <h3 className="admin-section-title">{editing === null ? '新建栏目' : `编辑栏目：${editing}`}</h3>
+            <label className="admin-field">
+              <span className="admin-label">栏目名称</span>
+              <input className="admin-input" required value={draft.name} onChange={(event) => field('name', event.target.value)} placeholder="例如：前端" />
+            </label>
+            {editing !== null && draft.name.trim() !== editing && (
+              <p className="admin-warn">
+                改名后，原来按「{editing}」归档的文章还留在旧栏目名下（文章的分类写在各自的 Markdown 里），要挨个改成新栏目名。
+              </p>
+            )}
+            <label className="admin-field">
+              <span className="admin-label">一句话简介</span>
+              <textarea className="admin-input" value={draft.description} onChange={(event) => field('description', event.target.value)} placeholder="会显示在首页卡片上" rows={3} />
+            </label>
+            <div className="admin-field">
+              <span className="admin-label">卡片颜色</span>
+              <div className="admin-swatches">
+                {presetColors.map((color) => (
+                  <button
+                    key={color}
+                    type="button"
+                    className="admin-swatch"
+                    aria-label={`使用颜色 ${color}`}
+                    aria-pressed={draft.color.toLowerCase() === color}
+                    onClick={() => field('color', color)}
+                    style={{ background: color }}
+                  />
+                ))}
+                <input
+                  className="admin-input"
+                  value={draft.color}
+                  onChange={(event) => field('color', event.target.value)}
+                  aria-label="颜色值"
+                  placeholder="#ff6b6b"
+                  style={{ width: '8rem' }}
+                />
+              </div>
+            </div>
+            <div className="admin-toolbar">
+              <button type="submit" className="admin-btn admin-btn--primary" disabled={busy}>
+                {busy ? '提交中…' : editing === null ? '新建栏目' : '保存修改'}
+              </button>
+              <button
+                type="button"
+                className="admin-btn"
+                disabled={busy}
+                onClick={() => { setEditing(null); setDraft(emptyDraft()); setFormOpen(false); }}
+              >
+                取消
+              </button>
+            </div>
+          </form>
         )}
-        <label style={labelStyle}>一句话简介
-          <textarea value={draft.description} onChange={(event) => field('description', event.target.value)} style={inputStyle} placeholder="会显示在首页卡片上" />
-        </label>
-        <div style={labelStyle}>卡片颜色
-          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            {presetColors.map((color) => (
-              <button key={color} type="button" aria-label={`使用颜色 ${color}`} onClick={() => field('color', color)} style={{ width: 26, height: 26, borderRadius: '50%', background: color, border: draft.color.toLowerCase() === color ? '2px solid var(--text-heading)' : '2px solid transparent', cursor: 'pointer' }} />
-            ))}
-            <input value={draft.color} onChange={(event) => field('color', event.target.value)} style={{ ...inputStyle, width: '8rem' }} aria-label="颜色值" placeholder="#ff6b6b" />
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <button type="submit" disabled={busy} style={{ ...inputStyle, width: 'auto', border: 0, background: 'var(--accent-fill)', color: '#fff', cursor: 'pointer', fontWeight: 700 }}>{busy ? '提交中…' : editing === null ? '新建栏目' : '保存修改'}</button>
-          <button type="button" disabled={busy} onClick={() => { setEditing(null); setDraft(emptyDraft()); setFormOpen(false); }} style={{ ...inputStyle, width: 'auto', cursor: 'pointer' }}>取消</button>
-        </div>
-      </form>}
-      {message && <p role="status" style={{ margin: 0, color: 'var(--text-body)' }}>{message}</p>}
+        {message && <p role="status" className="admin-note">{message}</p>}
       </div>
     </div>
   );
