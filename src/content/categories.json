@@ -43,5 +43,10 @@
     "name": "数据下载",
     "description": "数据库数据下载与检索技巧：CTD、PubMed、MeSH 等",
     "color": "#3f3f3f"
+  },
+  {
+    "name": "AI科研",
+    "description": "实习培训五讲整理：Claude Code 安装与四层扩展、三个实战案例、deep-research / Remotion 技能、scientific-writer 写作产线、scientific-agent-skills 药物发现流程",
+    "color": "#3f3f3f"
   }
 ]
