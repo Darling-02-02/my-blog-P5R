@@ -9,9 +9,13 @@
     // 前提：整站部署在域名根目录（vite base = '/'）。若将来改回 /my-blog-P5R/，把下面的 '/' 换成 '/my-blog-P5R/'。
     (function () {
       var l = window.location;
-      var path = l.pathname.slice(1).replace(/&/g, '~and~');
+      // 项目页（Darling-02-02.github.io/my-blog-P5R/）多一层前缀；部署在域名根目录时这里自动为 ''。
+      var ROOT = '/my-blog-P5R';
+      var prefix = l.pathname.indexOf(ROOT + '/') === 0 ? ROOT : '';
+      // 还原出的路径要带上前缀，才能和 load 时的 basename（= Vite base）对得上。
+      var path = (prefix + l.pathname.slice(prefix.length)).slice(1).replace(/&/g, '~and~');
       var query = l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '';
-      l.replace(l.protocol + '//' + l.host + '/?/' + path + query + l.hash);
+      l.replace(l.protocol + '//' + l.host + prefix + '/?/' + path + query + l.hash);
     })();
   </script>
 </head>
