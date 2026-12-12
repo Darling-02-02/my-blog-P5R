@@ -48,15 +48,6 @@ const opc = {
   cityLabel: '福州站 · 城市页',
 };
 
-// 中转站：同域路径 /opc，由 functions/opc/[[path]].ts 反代到 Omni Router 的源站
-// （源站地址配在 Pages 环境变量 OPC_ORIGIN 里）。接上之前这里就写「待开发ing」。
-const relay = {
-  title: '📮 中转站',
-  intro: '待开发ing',
-  href: '/opc/',
-  label: 'darling-02.cn/opc',
-};
-
 // RAG 知识库：将来 Dify 跑在云 VPS 的 docker 里，公网入口就是这个子域。
 // ponytail: 域名先占位，VPS 上 docker + 反代起来后 Dify 直接对到这个域名，前端不用再动。
 const rag = {
@@ -124,12 +115,6 @@ const MyselfContent = () => (
         <a href={opc.city} target="_blank" rel="noopener noreferrer" style={linkStyle}>
           {opc.cityLabel} ↗
         </a>
-      </p>
-
-      <h3 style={{ ...subHeadingStyle, marginTop: '2.5rem' }}>{relay.title}</h3>
-      <p style={textStyle}>{relay.intro}</p>
-      <p style={{ ...textStyle, marginTop: '0.75rem' }}>
-        <a href={relay.href} style={linkStyle}>{relay.label} ↗</a>
       </p>
 
       <h3 style={{ ...subHeadingStyle, marginTop: '2.5rem' }}>{rag.title}</h3>

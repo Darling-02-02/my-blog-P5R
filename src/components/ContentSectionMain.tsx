@@ -231,7 +231,6 @@ const ArticleCard = ({ article, index, mood }: { article: ArticleSummary; index:
 const MainContent = () => {
   const { articles, status } = useArticles();
   const { getCategoryData } = useContent();
-  const navigate = useNavigate();
   const mood = useWorkMood();
   const categoryData = getCategoryData(articles);
   // 栏目表现在是后台的数据：后台刚新建的栏目哪怕一篇内容都还没有，也必须出现在这里，
@@ -275,34 +274,6 @@ const MainContent = () => {
             articleCount={categoryData.reduce((sum, category) => sum + category.count, 0)}
           />
         </p>
-
-        {/* 栏目 chips：栏目总览入口（点进 /category/<name> 看该栏目全部文章）。
-            角标只写到篇数，空栏目也留着——后台刚建的栏目要能看见。 */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.75rem' }}>
-          {categoryData.map((category) => (
-            <button
-              key={category.name}
-              type="button"
-              onClick={() => navigate(`/category/${encodeURIComponent(category.name)}`)}
-              style={{
-                border: '1px solid var(--border-tag)',
-                background: 'var(--bg-tag)',
-                color: 'var(--text-link)',
-                borderRadius: 'var(--radius-pill)',
-                padding: '0.3rem 0.75rem',
-                cursor: 'pointer',
-                fontSize: '0.85rem',
-                fontFamily: 'inherit',
-                margin: 0,
-              }}
-            >
-              {category.name}
-              <span style={{ color: 'var(--text-muted)', marginLeft: '0.35rem' }}>
-                {category.count === 0 ? '还没有内容' : category.count}
-              </span>
-            </button>
-          ))}
-        </div>
 
         {/* 一行三张；≤1100px 退回两列、≤640px 一列，规则在 ContentSection.tsx 的 <style> 里 */}
         {newestArticles.length === 0 ? (

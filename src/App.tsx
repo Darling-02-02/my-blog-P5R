@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { lazy, Suspense, useEffect } from 'react';
 import Hero from './components/Hero'
 import ContentSection from './components/ContentSection'
@@ -13,7 +13,6 @@ const Article = lazy(() => import('./components/Article'));
 const ArchivePage = lazy(() => import('./components/ArchivePage'));
 const AdminPage = lazy(() => import('./components/AdminPage'));
 const MyselfPage = lazy(() => import('./components/MyselfPage'));
-const GalleryPage = lazy(() => import('./components/GalleryPage'));
 const HirePage = lazy(() => import('./components/HirePage'));
 
 const ScrollToTop = () => {
@@ -92,8 +91,9 @@ function App() {
                       <Route path="/admin" element={<AdminPage />} />
                       <Route path="/tag/:name" element={<ArchivePage mode="tag" />} />
                       <Route path="/category/:name" element={<ArchivePage mode="category" />} />
-                      <Route path="/gallery" element={<GalleryPage />} />
                       <Route path="/hire" element={<HirePage />} />
+                      {/* 兜底：删掉的旧地址（如 /gallery）与手打错的路径回首页，别留白屏 */}
+                      <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                   </Suspense>
                 </main>
