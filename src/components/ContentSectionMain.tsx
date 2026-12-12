@@ -210,10 +210,6 @@ const ArticleCard = ({ article, index, mood }: { article: ArticleSummary; index:
             onError={() => setCoverReady(false)}
           />
         )}
-        {/* 角标压在动图上：跟右下角的时段标签同一套黑底白字（55% 黑在亮封面上不够对比） */}
-        <span style={{ position: 'absolute', top: '0.75rem', left: '0.75rem', background: 'rgba(10, 6, 9, 0.85)', color: '#fff', padding: '0.22rem 0.65rem', borderRadius: 'var(--radius-pill)', fontSize: '0.78rem', fontWeight: '600' }}>
-          {article.category}
-        </span>
         <span className="blog-card-mood" title={mood.label}>{mood.period}</span>
       </div>
       <div style={{ padding: '1.15rem' }}>
