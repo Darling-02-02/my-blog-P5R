@@ -113,7 +113,9 @@ const TagsCard = () => {
   const { articles } = useArticles();
   const { getTagData } = useContent();
   const { isDark } = useTheme();
-  const tagData = getTagData(articles);
+  // 侧栏只放前 12 个高频标签：几十个 chip 塞进这张窄卡，既挤又难挑。
+  // 数据源 getTagData 已按篇数降序，这里只截前 12 条；改条数就改这个 12。
+  const tagData = getTagData(articles).slice(0, 12);
 
   // 一篇文章都没有的时候这张卡只剩一个空盒子（后台新建的空栏目就是这样），直接不出。
   if (!tagData.length) {

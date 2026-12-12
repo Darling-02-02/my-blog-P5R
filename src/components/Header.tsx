@@ -59,7 +59,6 @@ const Header = () => {
     { name: '首页', href: '/', external: false },
     { name: '个人简介', href: '/myself', external: false },
     { name: '幕后', href: '/#blog', external: false, columnsOnly: true },
-    { name: '友链', href: '/#links', external: false },
     { name: '留言板', href: '/#comments', external: false },
     { name: '一些其他东西', href: '/gallery', external: false },
     { name: '捞点吃的', href: '/hire', external: false },
