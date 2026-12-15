@@ -28,6 +28,12 @@ const LANG_EMOJI: Record<string, string> = {
 };
 const langEmoji = (language: string) => LANG_EMOJI[language.trim().toLowerCase()] ?? '🧾';
 
+// 正文里的本地图片写的是 public 下的根绝对路径（/images/...，约定见 lib/article-images.ts）。
+// GitHub Pages 把项目挂在 /my-blog-P5R/ 下，根绝对路径会解析到站点根目录而 404；
+// BASE_URL 正好是 '/'（Cloudflare）或 '/my-blog-P5R/'（Pages），补上它两边都对。
+const withBase = (src: string) =>
+  src.startsWith('/') && !src.startsWith('//') ? import.meta.env.BASE_URL + src.slice(1) : src;
+
 // 代码块只负责结构和复制行为，外观交给 index.css 里的 .markdown-body .md-code。
 const CodeBlock = ({
   language,
@@ -192,7 +198,7 @@ const MarkdownBody = ({ content }: MarkdownBodyProps) => {
               : block;
           },
           img({ src, alt, title }) {
-            return <MarkdownImage src={src} alt={alt} title={title} onZoom={setZoom} />;
+            return <MarkdownImage src={src ? withBase(src) : src} alt={alt} title={title} onZoom={setZoom} />;
           },
           p({ children, node }) {
             // 段落里的 <figure> 是非法嵌套：浏览器会提前闭合 <p>，React 也会报 DOM 警告。
